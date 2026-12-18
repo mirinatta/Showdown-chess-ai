@@ -1,0 +1,25 @@
+name: Build Windows exe
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch: {}
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install chess pyinstaller
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          $model = Get-ChildItem -Path models -Recurse -Filter chaos_best.pt | Select-Object -First 1
+          if (-not $model) { Write-Error "chaos_best.pt tapilmadi"; exit 1 }
+          Copy-Item $model.FullName source\chaos_best.pt
+      - working-directory: source
+        run: pyinstaller --onefile --name Showdown --add-data "chaos_best.pt;." main.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Showdown
+          path: source/dist/Showdown.exe
